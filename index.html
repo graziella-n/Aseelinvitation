@@ -282,7 +282,7 @@ section{position:relative}
 .rv{transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
 .js .rv:not(.on){opacity:0;transform:translateY(22px)}
 @media (prefers-reduced-motion:reduce){
-  *{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}
+  /* the invitation's line-by-line reveal is part of the design: keep it even when the phone reduces motion */
   html{scroll-behavior:auto}
 }
 /* ---- no boxes: everything carved into the paper ---- */
@@ -785,7 +785,7 @@ img{max-width:100%}
     <div class="orn"><i></i><b></b><i></i></div>
     <ol class="tl">
       <li class="tl-r" style="--li:0"><span class="dot"></span><div class="it"><svg class="ic" data-ic="gate" viewBox="0 0 48 48"></svg><div class="tt"><b class="tm">7:30<small>PM</small></b><span class="lb">استقبال الضيوف</span></div></div></li>
-      <li class="tl-l" style="--li:1"><span class="dot"></span><div class="it"><svg class="ic" data-ic="rings" viewBox="0 0 48 48"></svg><div class="tt"><b class="tm">7:45<small>PM</small></b><span class="lb">دخول العروس</span></div></div></li>
+      <li class="tl-l" style="--li:1"><span class="dot"></span><div class="it"><svg class="ic" data-ic="rings" viewBox="0 0 48 48"></svg><div class="tt"><b class="tm">7:45<small>PM</small></b><span class="lb">دخول العروسين</span></div></div></li>
       <li class="tl-r" style="--li:2"><span class="dot"></span><div class="it"><svg class="ic" data-ic="cloche" viewBox="0 0 48 48"></svg><div class="tt"><b class="tm">9:00<small>PM</small></b><span class="lb">العشاء</span></div></div></li>
       <li class="tl-l" style="--li:3"><span class="dot"></span><div class="it"><svg class="ic" data-ic="toast" viewBox="0 0 48 48"></svg><div class="tt"><b class="tm">11:00<small>PM</small></b><span class="lb">ختام الحفل</span></div></div></li>
     </ol>
@@ -1081,7 +1081,22 @@ function copy(text,cb){
   }
   [n,t].forEach(function(e){e.addEventListener('input',upd)});
   $('letter').addEventListener('submit',function(e){e.preventDefault()});
-  s.addEventListener('click',function(e){if(s.getAttribute('aria-disabled')==='true'){e.preventDefault();return}hint.textContent='إن لم يفتح تطبيق البريد، فراسلوها على: '+BRIDE_EMAIL});
+  var busy=false,sendTxt=s.innerHTML;
+  function fallback(){hint.textContent='تعذّر الإرسال المباشر. اضغط إرسال مرة أخرى لفتح البريد، أو راسلوها على: '+BRIDE_EMAIL;s.dataset.fb='1'}
+  s.addEventListener('click',function(e){
+    if(s.getAttribute('aria-disabled')==='true'){e.preventDefault();return}
+    if(s.dataset.fb==='1'){return}           /* second press after a failure: let mailto open */
+    e.preventDefault();if(busy)return;
+    var msg=build();if(!msg)return;busy=true;s.setAttribute('aria-disabled','true');hint.textContent='جارٍ الإرسال…';
+    var ctl=window.AbortController?new AbortController():null,tm=setTimeout(function(){ctl&&ctl.abort()},15000);
+    fetch('https://formsubmit.co/ajax/'+BRIDE_EMAIL,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({name:n.value.trim()||'ضيف',message:msg,_subject:'رسالة إلى أسيل',_template:'box',_captcha:'false',_honey:''}),signal:ctl?ctl.signal:undefined})
+    .then(function(r){return r.json()}).then(function(d){
+      clearTimeout(tm);busy=false;
+      if(d&&(d.success===true||d.success==='true')){n.value='';t.value='';hint.textContent='تم إرسال رسالتك إلى أسيل 🤍';s.setAttribute('aria-disabled','true')}
+      else{s.setAttribute('aria-disabled','false');fallback()}})
+    .catch(function(){clearTimeout(tm);busy=false;s.setAttribute('aria-disabled','false');fallback()});
+  });
 })();
 
 /* ====== fit to any screen: fix wrong viewport + fluid scale ====== */
