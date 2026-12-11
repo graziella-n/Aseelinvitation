@@ -1118,9 +1118,9 @@ function copy(text,cb){
       if(kind==='ejs')return fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},signal:sig,
         body:JSON.stringify({service_id:EJS.service,template_id:EJS.template,user_id:EJS.key,template_params:{name:nm,message:msg,subject:nm}})})
         .then(function(r){return r.ok});
-      var fd=new FormData();fd.append('name',nm);fd.append('message',msg);fd.append('_subject',nm);fd.append('_template','box');fd.append('_captcha','false');
-      return fetch('https://formsubmit.co/ajax/'+BRIDE_EMAIL,{method:'POST',headers:{'Accept':'application/json'},body:fd,signal:sig})
-        .then(function(r){return r.json().then(function(d){return d.success===true||d.success==='true'},function(){return false})});
+      return fetch('https://formsubmit.co/ajax/'+BRIDE_EMAIL,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},signal:sig,
+        body:JSON.stringify({name:nm,message:msg,'الرسالة':msg,_subject:nm,_template:'table',_captcha:'false'})})
+        .then(function(r){return r.json().then(function(d){return d.success===true||d.success==='true'},function(){return r.ok})});
     }
     var waits=[0,3000,8000,20000,45000,90000,180000],tryN=0;
     function round(){
